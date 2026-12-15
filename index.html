@@ -563,7 +563,9 @@
           <label class="flex items-center gap-1" title="Switch Pedal Steel Tone Preset">
             <span class="text-[9px] uppercase tracking-wider text-slate-700 font-bold hidden xl:inline">Tone:</span>
             <select id="presetSelect" class="preset-select" aria-label="Tone Preset">
-              <option value="80s90s" selected>80s/90s Country</option>
+              <option value="jones" selected>Jones · Ballad</option>
+              <option value="whiskey">Hank Jr. · Whiskey</option>
+              <option value="80s90s">80s/90s Country</option>
               <option value="honkytonk">70s Honky-Tonk</option>
               <option value="nashville">Nashville E9</option>
               <option value="cryingballad">Crying Ballad</option>
@@ -578,6 +580,9 @@
         <!-- Demo Licks & Utility Bar -->
         <div class="flex flex-wrap items-center gap-1 sm:gap-1.5">
           <span class="text-[10px] uppercase tracking-wider text-slate-700 font-bold mr-0.5 hidden lg:inline">Demo:</span>
+          <button data-demo="ballad" class="demo-btn px-2 py-0.5 rounded-md bg-slate-900 text-slate-100 hover:bg-amber-600 hover:text-white transition text-[10px] sm:text-[11px] font-medium flex items-center gap-1 shadow" title="Hear a slow country fill with the selected tone">
+            <span>▶</span> Ballad
+          </button>
           <button data-demo="swell" class="demo-btn px-2 py-0.5 rounded-md bg-slate-900 text-slate-100 hover:bg-amber-600 hover:text-white transition text-[10px] sm:text-[11px] font-medium flex items-center gap-1 shadow">
             <span>▶</span> I–IV Swell
           </button>
@@ -909,7 +914,7 @@
      * =========================================================================
      * Architecture:
      * 1. Copedent & Music Theory Model (10 strings, 3 pedals, 3 knee levers, chord detector)
-     * 2. Web Audio Polyphonic Synthesis Engine (Custom PeriodicWaves, dual-oscillator
+     * 2. Web Audio Polyphonic Synthesis Engine (String partials with independent
      *    harmonic damping, metallic fingerpick transient, pre-FX volume pedal,
      *    tube saturation, Twin Reverb tone stack, stereo convolution reverb & tape delay)
      * 3. High-DPI Canvas String Vibration & Metallic Rendering Loop (60fps)
@@ -950,8 +955,33 @@
         strum: [10, 8, 6, 5, 4, 3]
       };
 
-      // Popular Pedal Steel Tone Presets (default: 80s/90s Country)
+      // Pick position is a fraction of the open scale measured from the bridge.
+      // Swell, vibrato onset, and pedal travel times are in seconds.
       const TONE_PRESETS = {
+        jones: {
+          name: 'Jones · Ballad',
+          subtitle: 'Jones • Soft pick & slow swell',
+          params: { ampVolume: 0.84, toneChime: 0.62, tubeWarmth: 0.14, reverb: 0.54, delay: 0.13, glideSpeed: 0.38 },
+          vibratoLevel: 1, vibRate: 4.35, vibDepth: 11, vibOnset: 0.28,
+          lowBodyFreq: 200, lowBodyGain: 1.5,
+          midFreq: 690, midQ: 0.90, midGain: -3.2,
+          chimeFreq: 2150, chimeQ: 0.88,
+          chimeMix: 0.38, pickLevel: 0.06, pickPosition: 0.118,
+          swell: 0.255, swellFloor: 0.14, pedalTravel: 0.415, sweeten: 1,
+          delayL: 0.255, delayR: 0.31, delayTone: 1900
+        },
+        whiskey: {
+          name: 'Hank Jr. · Whiskey',
+          subtitle: 'Hank Jr. • Bright pick & short slap',
+          params: { ampVolume: 0.79, toneChime: 0.69, tubeWarmth: 0.26, reverb: 0.30, delay: 0.12, glideSpeed: 0.62 },
+          vibratoLevel: 1, vibRate: 4.95, vibDepth: 8, vibOnset: 0.16,
+          lowBodyFreq: 185, lowBodyGain: 1.0,
+          midFreq: 780, midQ: 1.05, midGain: -1.9,
+          chimeFreq: 2520, chimeQ: 1.1,
+          chimeMix: 0.49, pickLevel: 0.16, pickPosition: 0.081,
+          swell: 0.085, swellFloor: 0.64, pedalTravel: 0.235, sweeten: 0.8,
+          delayL: 0.115, delayR: 0.143, delayTone: 2300
+        },
         '80s90s': {
           name: '80s/90s Country',
           subtitle: '80s/90s Country • Clean Bell & Studio Hall',
@@ -1014,9 +1044,9 @@
         }
       };
 
-      // Instrument State
+      const defaultPreset = document.getElementById('presetSelect').value;
       const state = {
-        preset: '80s90s',
+        preset: defaultPreset,
         barFret: 0.0,         // Current rendered & sounding bar position (0..15)
         targetBarFret: 0.0,   // Target fret when clicking/gliding
         isDraggingBar: false,
@@ -1032,7 +1062,7 @@
           LKR: false,
           RKR: false
         },
-        params: { ...TONE_PRESETS['80s90s'].params },
+        params: { ...TONE_PRESETS[defaultPreset].params },
         // Visual vibration state per string (0..9)
         stringVis: STRINGS.map(() => ({
           amp: 0,
@@ -1170,15 +1200,12 @@
           this.initialized = false;
           this.voices = new Array(10).fill(null);
 
-          // Shared PeriodicWaves for magnetic single-coil steel guitar timbre
-          this.bodyWave = null;
-          this.chimeWave = null;
+          this.barPitch = null;
           this.noiseBuffer = null;
 
           // Master chain nodes
           this.prePedalBus = null;
           this.volumePedalGain = null;
-          this.autoSwellGain = null;
           this.preampDriveGain = null;
           this.tubeShaper = null;
           this.lowBodyEQ = null;
@@ -1212,10 +1239,9 @@
             this.ctx = new AudioCtx();
             this.ctx.onstatechange = () => this._syncAudioStatusUI();
 
-            this._createPeriodicWaves();
             this._createNoiseBuffer();
             this._buildMasterAmpChain();
-            this._buildVibratoLFO();
+            this._buildPitchControls();
 
             this.initialized = true;
             this.updateAllParams();
@@ -1234,54 +1260,9 @@
           if (pill) pill.classList.toggle('hidden', !!isRunning);
           const badge = document.getElementById('statusBadge');
           if (badge) {
-            const preset = TONE_PRESETS[state.preset] || TONE_PRESETS['80s90s'];
+            const preset = TONE_PRESETS[state.preset];
             badge.textContent = isRunning ? preset.subtitle : 'Tap anywhere to ignite tubes';
           }
-        }
-
-        /**
-         * Custom harmonic profiles modeled on a high-inductance single-coil pedal steel pickup.
-         * Body wave: strong fundamental, rich 2nd/3rd, warm 4th/5th.
-         * Chime wave: glassy upper harmonics (2nd–10th) that decay faster via per-voice filter.
-         */
-        _createPeriodicWaves() {
-          const bodyReal = new Float32Array(12);
-          const bodyImag = new Float32Array([
-            0.0,   // DC
-            1.00,  // 1st (fundamental)
-            0.56,  // 2nd (octave warmth)
-            0.34,  // 3rd (woody/bell fifth)
-            0.16,  // 4th
-            0.08,  // 5th
-            0.04,  // 6th
-            0.02,  // 7th
-            0.01,  // 8th
-            0.005, // 9th
-            0.003, // 10th
-            0.001  // 11th
-          ]);
-          this.bodyWave = this.ctx.createPeriodicWave(bodyReal, bodyImag, { disableNormalization: false });
-
-          const chimeReal = new Float32Array(16);
-          const chimeImag = new Float32Array([
-            0.0,
-            0.35,  // 1st
-            0.78,  // 2nd
-            0.62,  // 3rd
-            0.48,  // 4th (glassy shimmer)
-            0.34,  // 5th
-            0.25,  // 6th
-            0.18,  // 7th
-            0.12,  // 8th
-            0.08,  // 9th
-            0.05,  // 10th
-            0.035, // 11th
-            0.02,  // 12th
-            0.012, // 13th
-            0.008, // 14th
-            0.004  // 15th
-          ]);
-          this.chimeWave = this.ctx.createPeriodicWave(chimeReal, chimeImag, { disableNormalization: false });
         }
 
         _createNoiseBuffer() {
@@ -1324,14 +1305,13 @@
          * Asymmetric soft-clipping curve mimicking a warm 12AX7 / 6L6 Fender Twin tube stage.
          */
         _makeTubeCurve(amount) {
-          const n = 2048;
+          // Keep silence at zero and the small-signal gain stable as drive changes.
+          const n = 2049;
           const curve = new Float32Array(n);
-          const k = 1 + amount * 14;
+          const drive = 0.7 + amount * 3.2;
           for (let i = 0; i < n; i++) {
-            const x = (i * 2) / n - 1;
-            // Slight asymmetry adds warm even-order tube harmonics
-            const shifted = x + 0.04 * amount;
-            curve[i] = Math.tanh(shifted * k) / Math.tanh(k);
+            const x = (i * 2) / (n - 1) - 1;
+            curve[i] = Math.tanh(drive * (x + 0.14 * amount * x * x)) / drive;
           }
           return curve;
         }
@@ -1347,19 +1327,14 @@
           this.volumePedalGain = ctx.createGain();
           this.volumePedalGain.gain.value = this._pedalCurve(state.volumePedal);
 
-          // 3. Auto-Swell Envelope Gain (also before reverb & delay)
-          this.autoSwellGain = ctx.createGain();
-          this.autoSwellGain.gain.value = 1.0;
-
-          // 4. Tube Preamp Stage
+          // 3. Tube preamp (automatic swells happen on individual strings)
           this.preampDriveGain = ctx.createGain();
-          this.preampDriveGain.gain.value = 1.15;
+          this.preampDriveGain.gain.value = 1.0;
 
           this.tubeShaper = ctx.createWaveShaper();
           this.tubeShaper.oversample = '2x';
-          this.tubeShaper.curve = this._makeTubeCurve(state.params.tubeWarmth);
 
-          // 5. Peavey Nashville 400 / Twin Reverb Tone Stack & Speaker Cabinet
+          // 4. Peavey Nashville 400 / Twin Reverb Tone Stack & Speaker Cabinet
           this.lowBodyEQ = ctx.createBiquadFilter();
           this.lowBodyEQ.type = 'lowshelf';
           this.lowBodyEQ.frequency.value = 195;
@@ -1381,27 +1356,31 @@
           this.cabLowpass = ctx.createBiquadFilter();
           this.cabLowpass.type = 'lowpass';
           this.cabLowpass.frequency.value = 5400;
-          this.cabLowpass.Q.value = 0.7;
+          this.cabLowpass.Q.value = -3;
 
           // Connect pre-FX amp path
           this.prePedalBus.connect(this.volumePedalGain);
-          this.volumePedalGain.connect(this.autoSwellGain);
-          this.autoSwellGain.connect(this.preampDriveGain);
+          this.volumePedalGain.connect(this.preampDriveGain);
           this.preampDriveGain.connect(this.tubeShaper);
-          this.tubeShaper.connect(this.lowBodyEQ);
+          const dcBlock = ctx.createBiquadFilter();
+          dcBlock.type = 'highpass';
+          dcBlock.frequency.value = 50;
+          dcBlock.Q.value = -3;
+          this.tubeShaper.connect(dcBlock);
+          dcBlock.connect(this.lowBodyEQ);
           this.lowBodyEQ.connect(this.midScoopEQ);
           this.midScoopEQ.connect(this.chimePresenceEQ);
           this.chimePresenceEQ.connect(this.cabLowpass);
 
-          // 6. Master Output + Soft Compressor/Limiter
+          // 5. Master Output + Soft Compressor/Limiter
           this.masterGain = ctx.createGain();
           this.masterGain.gain.value = state.params.ampVolume;
 
           this.limiter = ctx.createDynamicsCompressor();
-          this.limiter.threshold.value = -8;
+          this.limiter.threshold.value = -12;
           this.limiter.knee.value = 12;
           this.limiter.ratio.value = 6;
-          this.limiter.attack.value = 0.005;
+          this.limiter.attack.value = 0.003;
           this.limiter.release.value = 0.14;
 
           this.dryGain = ctx.createGain();
@@ -1409,24 +1388,33 @@
           this.cabLowpass.connect(this.dryGain);
           this.dryGain.connect(this.masterGain);
 
-          // 7. Lush Spring / Hall Convolution Reverb
+          // 6. Lush Spring / Hall Convolution Reverb
           this.reverbSend = ctx.createGain();
           this.reverbSend.gain.value = state.params.reverb * 0.85;
           this.reverbConvolver = ctx.createConvolver();
           this.reverbConvolver.buffer = this._createSpringReverbIR();
 
           this.cabLowpass.connect(this.reverbSend);
-          this.reverbSend.connect(this.reverbConvolver);
+          // Separate the pick from the room and keep the low strings clear.
+          const preDelay = ctx.createDelay(0.1);
+          preDelay.delayTime.value = 0.024;
+          const wetHighpass = ctx.createBiquadFilter();
+          wetHighpass.type = 'highpass';
+          wetHighpass.frequency.value = 230;
+          wetHighpass.Q.value = -3;
+          this.reverbSend.connect(preDelay);
+          preDelay.connect(wetHighpass);
+          wetHighpass.connect(this.reverbConvolver);
           this.reverbConvolver.connect(this.masterGain);
 
-          // 8. Stereo Analog Tape Delay
+          // 7. Stereo Analog Tape Delay
           this.delaySend = ctx.createGain();
           this.delaySend.gain.value = state.params.delay * 0.55;
 
           this.delayL = ctx.createDelay(1.5);
           this.delayR = ctx.createDelay(1.5);
-          this.delayL.delayTime.value = 0.31;
-          this.delayR.delayTime.value = 0.42;
+          this.delayL.delayTime.value = TONE_PRESETS[state.preset].delayL;
+          this.delayR.delayTime.value = TONE_PRESETS[state.preset].delayR;
 
           this.delayFeedbackL = ctx.createGain();
           this.delayFeedbackR = ctx.createGain();
@@ -1457,18 +1445,34 @@
 
           // Final master connection
           this.masterGain.connect(this.limiter);
-          this.limiter.connect(ctx.destination);
+          const output = ctx.createGain();
+          output.gain.value = 0.78; // Leave headroom for compressor makeup gain.
+          this.limiter.connect(output);
+          output.connect(ctx.destination);
         }
 
-        _buildVibratoLFO() {
+        _buildPitchControls() {
           const ctx = this.ctx;
+          // All pitch motion is in cents. The bar moves every string together,
+          // independently of any pedal that's still travelling to its stop.
+          this.barPitch = ctx.createConstantSource();
+          this.barPitch.offset.value = state.barFret * 100;
+          this.barPitch.start();
           this.vibratoLFO = ctx.createOscillator();
           this.vibratoLFO.type = 'sine';
           this.vibratoLFO.frequency.value = 5.2;
 
           this.vibratoDepthGain = ctx.createGain();
-          this.vibratoDepthGain.gain.value = 8.5; // cents
+          this.vibratoDepthGain.gain.value = 0;
 
+          // Slow changes in bar speed, shared by all ringing notes.
+          const drift = ctx.createOscillator();
+          drift.frequency.value = 0.63;
+          const variation = ctx.createGain();
+          variation.gain.value = 0.28;
+          drift.connect(variation);
+          variation.connect(this.vibratoLFO.frequency);
+          drift.start();
           this.vibratoLFO.connect(this.vibratoDepthGain);
           this.vibratoLFO.start();
         }
@@ -1485,20 +1489,32 @@
           this.volumePedalGain.gain.setTargetAtTime(this._pedalCurve(val), now, smoothTime);
         }
 
-        triggerAutoSwell() {
-          if (!this.initialized || !state.autoSwell) return;
+        _changerCents(stringNum) {
+          const bend = getStringBendSemitones(stringNum);
+          // Temper the thirds of the open E and pedals-down A grips a little
+          // flat. Apply offsets to the sounding note, including pedal changes.
+          const pitchClass = (STRINGS[stringNum - 1].midi + bend) % 12;
+          const cents = { 1: -10, 3: -9, 6: 2, 8: -10, 9: -1, 11: 1 };
+          return bend * 100 + (cents[pitchClass] ?? 0) * (TONE_PRESETS[state.preset].sweeten ?? 0);
+        }
+
+        updateChangers() {
+          if (!this.initialized) return;
           const now = this.ctx.currentTime;
-          const g = this.autoSwellGain.gain;
-          g.cancelScheduledValues(now);
-          g.setValueAtTime(0.03, now);
-          g.exponentialRampToValueAtTime(1.0, now + 0.34);
+          const speed = 1 / (TONE_PRESETS[state.preset].pedalTravel ?? 0.13);
+          this.voices.forEach((voice, i) => {
+            if (!voice) return;
+            voice.travel.frequency.setTargetAtTime(speed, now, 0.03);
+            const cents = this._changerCents(i + 1) - voice.startCents;
+            voice.bend.offset.setValueAtTime(cents, now);
+          });
         }
 
         updateAllParams() {
           if (!this.initialized) return;
           const now = this.ctx.currentTime;
           const p = state.params;
-          const preset = TONE_PRESETS[state.preset] || TONE_PRESETS['80s90s'];
+          const preset = TONE_PRESETS[state.preset];
 
           this.masterGain.gain.setTargetAtTime(p.ampVolume * 0.95, now, 0.02);
 
@@ -1519,8 +1535,11 @@
           this.cabLowpass.frequency.setTargetAtTime(2800 + p.toneChime * 3800, now, 0.03);
 
           // Tube warmth drives preamp & updates soft-clipping curve
-          this.preampDriveGain.gain.setTargetAtTime(1.0 + p.tubeWarmth * 1.45, now, 0.03);
-          this.tubeShaper.curve = this._makeTubeCurve(p.tubeWarmth);
+          this.preampDriveGain.gain.setTargetAtTime(1.0 + p.tubeWarmth * 0.55, now, 0.03);
+          if (this.lastWarmth !== p.tubeWarmth) {
+            this.tubeShaper.curve = this._makeTubeCurve(p.tubeWarmth);
+            this.lastWarmth = p.tubeWarmth;
+          }
 
           // Reverb & Delay wet levels + preset delay timing
           this.reverbSend.gain.setTargetAtTime(p.reverb * 0.95, now, 0.03);
@@ -1531,122 +1550,156 @@
           this.delayFeedbackL.gain.setTargetAtTime(0.20 + p.delay * 0.38, now, 0.03);
           this.delayFeedbackR.gain.setTargetAtTime(0.18 + p.delay * 0.36, now, 0.03);
 
-          // Vibrato rate & depth (in cents)
+          // Bar vibrato and pedal response
           this.vibratoLFO.frequency.setTargetAtTime(preset.vibRate, now, 0.05);
-          const vibCents = state.vibratoLevel === 0 ? 0 : (state.vibratoLevel === 1 ? 8.5 : 17.0);
+          const vibCents = (preset.vibDepth ?? 8.5) * state.vibratoLevel;
           this.vibratoDepthGain.gain.setTargetAtTime(vibCents, now, 0.05);
         }
 
-        /**
-         * Plucks a single string (index 0..9) with authentic harmonic decay & pick transient.
-         */
+        // Combine bar, changer and delayed vibrato once per string. Measuring
+        // travel relative to the starting pitch keeps pre-bent notes in tune.
+        _voicePitch(index, preset, now) {
+          const ctx = this.ctx;
+          const pitch = ctx.createGain();
+          this.barPitch.connect(pitch);
+          const bend = ctx.createConstantSource();
+          bend.offset.value = 0;
+          const travel = ctx.createBiquadFilter();
+          travel.type = 'lowpass';
+          travel.Q.value = -6.02; // Critically damped, rounded at both ends.
+          travel.frequency.value = 1 / (preset.pedalTravel ?? 0.13);
+          bend.connect(travel);
+          travel.connect(pitch);
+          bend.start(now);
+
+          const vibrato = ctx.createGain();
+          vibrato.gain.setValueAtTime(0, now);
+          vibrato.gain.setTargetAtTime(1, now + (preset.vibOnset ?? 0.18), 0.17);
+          this.vibratoDepthGain.connect(vibrato);
+          vibrato.connect(pitch);
+          return { pitch, bend, travel, vibrato, startCents: this._changerCents(index + 1) };
+        }
+
+        // A pluck excites a different set of modes as the bar shortens the
+        // string. The two sine terms model the pick and pickup positions.
+        _stringModes(s, voice, preset, velocity, now, sustain) {
+          const ctx = this.ctx;
+          const scale = Math.PI * Math.pow(2, state.barFret / 12);
+          const pick = scale * ((preset.pickPosition ?? 0.13) + (Math.random() - 0.5) * 0.012);
+          const pickup = scale * 0.043;
+          const base = s.freq * Math.pow(2, voice.startCents / 1200);
+          const brightness = preset.chimeMix * (0.65 + 0.4 * velocity) * (s.wound ? 0.82 : 1);
+          const stiffness = (s.wound ? 0.085 : 0.14) * (0.85 + Math.random() * 0.3);
+          const sources = [];
+          for (let h = 1; h <= 12; h++) {
+            const shape = Math.sin(h * pick) * Math.sin(h * pickup) /
+                          (Math.sin(pick) * Math.sin(pickup) * Math.pow(h, 1.94));
+            const level = h === 1 ? 1 : shape * brightness * (h <= 3 ? 0.85 : 1.16);
+            if (Math.abs(level) < 0.009) continue;
+
+            const osc = ctx.createOscillator();
+            osc.frequency.value = base * h;
+            // Stiff strings have slightly sharp upper partials. Initial
+            // tension from the pick also relaxes during the attack.
+            const stretch = stiffness * (h * h - 1);
+            osc.detune.setValueAtTime(stretch + velocity * (5 + h), now);
+            osc.detune.setTargetAtTime(stretch, now, 0.022);
+            voice.pitch.connect(osc.detune);
+
+            const mode = ctx.createGain();
+            // Extra brightness at pick contact, followed by a slower ring.
+            const bite = Math.min(0.75, (h - 1) / 7) * velocity;
+            mode.gain.setValueAtTime(level * (1 + bite), now);
+            mode.gain.linearRampToValueAtTime(level, now + 0.065);
+            if (h > 1) {
+              const decay = (s.wound ? 4.5 : 6) / Math.pow(h - 1, 1.28);
+              mode.gain.setTargetAtTime(0, now + 0.065, decay);
+            }
+            osc.connect(mode);
+            mode.connect(voice.envelope);
+            osc.start(now);
+            osc.stop(now + sustain);
+            sources.push(osc);
+          }
+          // A weaker vibration across the string dies away at a slightly
+          // different rate and pitch, giving the sustain a gentle slow beat.
+          const cross = ctx.createOscillator();
+          cross.frequency.value = base;
+          cross.detune.value = -3 - Math.random() * 2;
+          voice.pitch.connect(cross.detune);
+          const crossLevel = ctx.createGain();
+          crossLevel.gain.setValueAtTime(0.16, now);
+          crossLevel.gain.setTargetAtTime(0, now, 2.2);
+          cross.connect(crossLevel);
+          crossLevel.connect(voice.envelope);
+          cross.start(now);
+          cross.stop(now + sustain);
+          sources.push(cross);
+          return sources;
+        }
+
         pluckString(index, velocity = 0.85, skipAutoSwell = false) {
           this.init();
           const ctx = this.ctx;
           const now = ctx.currentTime;
-          const preset = TONE_PRESETS[state.preset] || TONE_PRESETS['80s90s'];
-
-          // Cleanly damp any previous voice on this exact string
-          if (this.voices[index]) {
-            this._releaseVoice(this.voices[index], 0.035);
-            this.voices[index] = null;
-          }
-
-          if (!skipAutoSwell && state.autoSwell) {
-            this.triggerAutoSwell();
-          }
-
-          const freq = getStringFrequency(index);
+          const preset = TONE_PRESETS[state.preset];
           const s = STRINGS[index];
+          if (this.voices[index]) this._releaseVoice(this.voices[index], 0.03);
 
-          // Voice output envelope
-          const voiceGain = ctx.createGain();
-          voiceGain.gain.setValueAtTime(0.0001, now);
-          // Fast pluck onset, long singing steel-bar sustain (6.5s - 9.5s)
-          const sustainSec = s.wound ? 9.5 : 7.5;
-          const peakLevel = (0.20 + velocity * 0.14) * (s.wound ? 1.08 : 0.96);
-          voiceGain.gain.linearRampToValueAtTime(peakLevel, now + 0.012);
-          voiceGain.gain.exponentialRampToValueAtTime(peakLevel * 0.58, now + 1.2);
-          voiceGain.gain.exponentialRampToValueAtTime(0.0008, now + sustainSec);
+          const voice = this._voicePitch(index, preset, now);
+          voice.envelope = ctx.createGain();
+          const sustain = s.wound ? 10 : 8.5;
+          const frequency = getStringFrequency(index);
+          const highTrim = Math.min(1, Math.sqrt(460 / frequency));
+          const peak = (0.10 + velocity * 0.21) * (s.wound ? 0.94 : highTrim);
+          const gain = voice.envelope.gain;
+          gain.setValueAtTime(0, now);
+          gain.linearRampToValueAtTime(peak, now + 0.0025);
+          gain.exponentialRampToValueAtTime(peak * 0.71, now + 0.18);
+          gain.exponentialRampToValueAtTime(peak * 0.42, now + 2.5);
+          gain.exponentialRampToValueAtTime(0.0001, now + sustain);
+          voice.sources = this._stringModes(s, voice, preset, velocity, now, sustain);
 
-          // Body Oscillator (warm fundamental + lower harmonics)
-          const bodyOsc = ctx.createOscillator();
-          bodyOsc.setPeriodicWave(this.bodyWave);
-          bodyOsc.frequency.setValueAtTime(freq, now);
+          // A separate swell per pluck lets a held harmony ring underneath.
+          const swell = ctx.createGain();
+          if (state.autoSwell && !skipAutoSwell) {
+            const duration = preset.swell ?? 0.26;
+            swell.gain.setValueAtTime(preset.swellFloor ?? 0.06, now);
+            swell.gain.linearRampToValueAtTime(0.8, now + duration * 0.68);
+            swell.gain.linearRampToValueAtTime(1, now + duration);
+          }
+          voice.envelope.connect(swell);
 
-          // Chime Oscillator (bright upper harmonics + subtle micro-detune)
-          const chimeOsc = ctx.createOscillator();
-          chimeOsc.setPeriodicWave(this.chimeWave);
-          chimeOsc.frequency.setValueAtTime(freq, now);
-          chimeOsc.detune.setValueAtTime((Math.random() - 0.5) * 2.2 + 1.1, now);
+          const noise = ctx.createBufferSource();
+          noise.buffer = this.noiseBuffer;
+          const band = ctx.createBiquadFilter();
+          band.type = 'bandpass';
+          band.frequency.value = Math.min(5200, frequency * 6.5 + 1400);
+          band.Q.value = 2.4;
+          const pick = ctx.createGain();
+          pick.gain.setValueAtTime(preset.pickLevel * velocity, now);
+          pick.gain.exponentialRampToValueAtTime(0.0001, now + 0.03);
+          noise.connect(band);
+          band.connect(pick);
+          pick.connect(swell);
+          noise.start(now, Math.random() * 0.009);
 
-          // Per-voice dynamic harmonic damping filter for Chime Osc
-          // (Real steel strings lose high harmonics quickly while the fundamental sings on)
-          const chimeFilter = ctx.createBiquadFilter();
-          chimeFilter.type = 'lowpass';
-          chimeFilter.Q.value = 1.2;
-          const startCut = Math.min(7200, freq * 11 + 1200);
-          const endCut = Math.min(2600, freq * 3.4 + 380);
-          chimeFilter.frequency.setValueAtTime(startCut, now);
-          chimeFilter.frequency.exponentialRampToValueAtTime(endCut, now + 1.45);
-
-          const chimeMix = ctx.createGain();
-          chimeMix.gain.value = preset.chimeMix;
-
-          // Connect global subtle vibrato LFO to both oscillators
-          this.vibratoDepthGain.connect(bodyOsc.detune);
-          this.vibratoDepthGain.connect(chimeOsc.detune);
-
-          bodyOsc.connect(voiceGain);
-          chimeOsc.connect(chimeFilter);
-          chimeFilter.connect(chimeMix);
-          chimeMix.connect(voiceGain);
-
-          // Metallic Fingerpick Transient Burst (scaled per tone preset)
-          const pickNoise = ctx.createBufferSource();
-          pickNoise.buffer = this.noiseBuffer;
-          const pickBand = ctx.createBiquadFilter();
-          pickBand.type = 'bandpass';
-          pickBand.frequency.value = Math.min(5200, freq * 6.5 + 1400);
-          pickBand.Q.value = 2.4;
-          const pickGain = ctx.createGain();
-          pickGain.gain.setValueAtTime(preset.pickLevel * velocity, now);
-          pickGain.gain.exponentialRampToValueAtTime(0.0005, now + 0.032);
-
-          pickNoise.connect(pickBand);
-          pickBand.connect(pickGain);
-          pickGain.connect(this.prePedalBus);
-
-          // Connect voice to Pre-Pedal Bus
-          voiceGain.connect(this.prePedalBus);
-
-          bodyOsc.start(now);
-          chimeOsc.start(now);
-          pickNoise.start(now);
-
-          const stopAt = now + sustainSec + 0.1;
-          bodyOsc.stop(stopAt);
-          chimeOsc.stop(stopAt);
-
-          const voiceObj = {
-            index,
-            bodyOsc,
-            chimeOsc,
-            voiceGain,
-            chimeFilter,
-            active: true,
-            stopTimeout: setTimeout(() => {
-              voiceObj.active = false;
-              if (this.voices[index] === voiceObj) {
-                this.voices[index] = null;
-                state.stringVis[index].ringing = false;
-              }
-            }, (sustainSec + 0.15) * 1000)
+          // A separate release avoids cancelling a ramp midway through it.
+          voice.release = ctx.createGain();
+          swell.connect(voice.release);
+          voice.release.connect(this.prePedalBus);
+          voice.sources[0].onended = () => {
+            this.barPitch.disconnect(voice.pitch);
+            this.vibratoDepthGain.disconnect(voice.vibrato);
+            voice.bend.stop();
+            voice.release.disconnect();
+            if (this.voices[index] === voice) {
+              this.voices[index] = null;
+              state.stringVis[index].ringing = false;
+              updateReadouts();
+            }
           };
-
-          this.voices[index] = voiceObj;
-
-          // Trigger visual string vibration
+          this.voices[index] = voice;
           const vis = state.stringVis[index];
           vis.amp = 5.5 + velocity * 3.5;
           vis.freqVis = 16 + (10 - index) * 2.2;
@@ -1654,36 +1707,15 @@
           vis.ringing = true;
         }
 
-        _releaseVoice(voice, fadeSec = 0.06) {
-          if (!voice || !voice.active) return;
-          voice.active = false;
-          clearTimeout(voice.stopTimeout);
+        _releaseVoice(voice, fadeSec) {
           const now = this.ctx.currentTime;
-          try {
-            voice.voiceGain.gain.cancelScheduledValues(now);
-            voice.voiceGain.gain.setTargetAtTime(0.0001, now, fadeSec / 3);
-            voice.bodyOsc.stop(now + fadeSec + 0.05);
-            voice.chimeOsc.stop(now + fadeSec + 0.05);
-            this.vibratoDepthGain.disconnect(voice.bodyOsc.detune);
-            this.vibratoDepthGain.disconnect(voice.chimeOsc.detune);
-          } catch (_) { /* already stopped */ }
+          voice.release.gain.setTargetAtTime(0, now, fadeSec / 5);
+          for (const osc of voice.sources) osc.stop(now + fadeSec);
         }
 
-        /**
-         * Smoothly updates pitches of all ringing strings (for bar glides & pedal bends).
-         * @param {number} timeConstant - AudioParam setTargetAtTime constant (~0.032 for crying pedals, ~0.012 for bar drag)
-         */
         updateAllVoicePitches(timeConstant = 0.03) {
           if (!this.initialized) return;
-          const now = this.ctx.currentTime;
-          for (let i = 0; i < 10; i++) {
-            const v = this.voices[i];
-            if (v && v.active) {
-              const freq = getStringFrequency(i);
-              v.bodyOsc.frequency.setTargetAtTime(freq, now, timeConstant);
-              v.chimeOsc.frequency.setTargetAtTime(freq, now, timeConstant);
-            }
-          }
+          this.barPitch.offset.setTargetAtTime(100 * state.barFret, this.ctx.currentTime, timeConstant);
         }
 
         /**
@@ -2188,7 +2220,7 @@
         if (idx !== prevIdx) {
           const step = idx > prevIdx ? 1 : -1;
           for (let s = prevIdx + step; step > 0 ? s <= idx : s >= idx; s += step) {
-            audio.pluckString(s, 0.78, true);
+            audio.pluckString(s, 0.78);
           }
           strumPointers.set(e.pointerId, idx);
           updateReadouts();
@@ -2206,6 +2238,7 @@
       pluckZone.addEventListener('pointercancel', endStrumPointer);
 
       // --- C. Nashville Grip Buttons (Multi-touch safe) ---
+      const gripTimers = new Set();
       function triggerGrip(gripName) {
         const nums = GRIPS[gripName];
         if (!nums) return;
@@ -2217,17 +2250,15 @@
           setTimeout(() => btn.classList.remove('flash'), 160);
         }
 
-        if (state.autoSwell) {
-          audio.triggerAutoSwell();
-        }
-
         const isStrum = gripName === 'strum';
         nums.forEach((strNum, i) => {
           const delayMs = isStrum ? i * 32 : i * 11;
-          setTimeout(() => {
-            audio.pluckString(strNum - 1, isStrum ? 0.78 : 0.88, true);
+          const timer = setTimeout(() => {
+            gripTimers.delete(timer);
+            audio.pluckString(strNum - 1, isStrum ? 0.78 : 0.88);
             updateReadouts();
           }, delayMs);
+          gripTimers.add(timer);
         });
       }
 
@@ -2240,6 +2271,8 @@
 
       const muteBtn = document.getElementById('muteBtn');
       function triggerPalmDamp() {
+        gripTimers.forEach(timer => clearTimeout(timer));
+        gripTimers.clear();
         audio.dampAll();
         updateReadouts();
         if (muteBtn) {
@@ -2275,8 +2308,7 @@
             lLed.style.boxShadow = active ? '0 0 8px #38bdf8' : 'none';
           }
         }
-        // Smooth mechanical steel changer glide (~55ms)
-        audio.updateAllVoicePitches(0.025);
+        audio.updateChangers();
         updateReadouts();
       }
 
@@ -2482,6 +2514,7 @@
         const preset = TONE_PRESETS[presetKey];
         if (!preset) return;
         state.preset = presetKey;
+        audio.updateChangers();
         Object.assign(state.params, preset.params);
         state.vibratoLevel = preset.vibratoLevel;
 
@@ -2674,12 +2707,17 @@
       // =======================================================================
       let demoTimers = [];
       let activeDemo = null;
+      let preDemoVolume;
       const stopDemoBtn = document.getElementById('stopDemoBtn');
 
       function stopDemo() {
         demoTimers.forEach(id => clearTimeout(id));
         demoTimers = [];
-        activeDemo = null;
+        if (activeDemo) {
+          triggerPalmDamp();
+          setVolumePedal(preDemoVolume);
+          activeDemo = null;
+        }
         stopDemoBtn.classList.add('hidden');
         document.querySelectorAll('.demo-btn').forEach(b => {
           b.classList.remove('bg-amber-600', 'text-white');
@@ -2689,6 +2727,37 @@
       }
 
       const DEMO_LICKS = {
+        // Original fill in G. Hold the high note over a moving harmony,
+        // then resolve a suspended fourth on the way home.
+        ballad: [
+          { t: 0, fn: () => { audio.dampAll(); state.targetBarFret = 2; setVolumePedal(0.77); } },
+          { t: 410, fn: () => audio.pluckString(3, 0.88) },
+          { t: 545, fn: () => { state.targetBarFret = 3; setVolumePedal(0.88, 0.18); } }, // F# to G
+          { t: 835, fn: () => audio.pluckString(4, 0.76) }, // D
+          { t: 1110, fn: () => setMech('A', true) },         // D up to E
+          { t: 1790, fn: () => audio.pluckString(2, 0.75) },
+          { t: 2040, fn: () => setMech('B', true) },         // B up to C
+          { t: 2290, fn: () => setVolumePedal(0.96, 0.29) },
+          { t: 2720, fn: () => setMech('B', false) },
+          { t: 2890, fn: () => setMech('A', false) },
+          { t: 3470, fn: () => setVolumePedal(0.70, 0.10) },
+          { t: 3670, fn: () => { audio.dampAll(); state.targetBarFret = 8; } },
+          { t: 4050, fn: () => { audio.pluckString(4, 0.77); setVolumePedal(0.87, 0.12); } },
+          { t: 4110, fn: () => audio.pluckString(3, 0.89) },
+          { t: 4800, fn: () => { state.targetBarFret = 10; setVolumePedal(0.94, 0.25); } },
+          { t: 5270, fn: () => audio.pluckString(2, 0.63) },
+          { t: 5530, fn: () => setMech('B', true) },
+          { t: 6350, fn: () => setMech('B', false) },
+          { t: 6790, fn: () => setVolumePedal(0.65, 0.10) },
+          { t: 6980, fn: () => { audio.dampAll(); setVolumePedal(0.82, 0.10); } },
+          { t: 7160, fn: () => triggerGrip('mid') },
+          { t: 7760, fn: () => setMech('B', true) },
+          { t: 7920, fn: () => setMech('A', true) },
+          { t: 8400, fn: () => setVolumePedal(0.96, 0.35) },
+          { t: 10000, fn: () => setVolumePedal(0.12, 0.24) },
+          { t: 10800, fn: stopDemo }
+        ],
+
         // 1. Classic Nashville I -> IV -> I -> V -> I Swell
         swell: [
           { t: 0,    fn: () => { audio.dampAll(); ['A','B','C','LKL','LKR','RKR'].forEach(m => setMech(m, false)); state.targetBarFret = 0; setVolumePedal(0.15, 0.03); } },
@@ -2743,6 +2812,7 @@
         const seq = DEMO_LICKS[name];
         if (!seq) return;
 
+        preDemoVolume = state.volumePedal;
         activeDemo = name;
         stopDemoBtn.classList.remove('hidden');
         const btn = document.querySelector(`.demo-btn[data-demo="${name}"]`);
