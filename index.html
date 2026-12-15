@@ -10,18 +10,19 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600;700&family=Playfair+Display:ital,wght@0,700;1,700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Yellowtail&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600;700&family=Playfair+Display:ital,wght@0,700;1,700&display=swap" rel="stylesheet">
   <style>
     :root {
-      --walnut-dark: #1d0e07;
-      --walnut-mid: #47210f;
-      --walnut-light: #7c3b19;
-      --amber-glow: #f59e0b;
-      --chrome-1: #f8fafc;
-      --chrome-2: #cbd5e1;
-      --chrome-3: #64748b;
-      --chrome-4: #1e293b;
-      --tolex: #141518;
+      --brushing: repeating-linear-gradient(0deg, #fff1 0 1px, #0000000a 1px 2px, transparent 2px 4px);
+      --nickel: linear-gradient(110deg, #635f5a, #e2dac9 14%, #fffcf4 26%, #939694 43%, #d2ccc0 68%, #fffdf4 87%, #747674);
+      --bezel: conic-gradient(from 10deg, #faf2dc, #756e61 13%, #eee6d4 25%, #61594d 43%, #fefae7 55%, #9c968a 68%, #53504c 78%, #faf2dc);
+      --pearl:
+        repeating-linear-gradient(125deg, transparent 0 4px, #fffc 5px, #89619033 6px, transparent 9px),
+        conic-gradient(from 25deg, #f6f3df, #94cabe, #e8ddf5, #fff7d3, #94aea7, #f5dfd4, #b2cecb, #f6f3df);
+      --tolex:
+        repeating-linear-gradient(40deg, #ffffff04 0 1px, #0002 1px 2px, transparent 2px 4px),
+        repeating-linear-gradient(-40deg, #ffffff06 0 1px, #0002 1px 2px, transparent 2px 4px),
+        linear-gradient(#302f2c, #171716 70%, #10100f);
     }
 
     * {
@@ -52,7 +53,7 @@
       overscroll-behavior: none;
       touch-action: none;
       font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
-      background: radial-gradient(circle at 50% 0%, #231e1b 0%, #111012 60%, #09090b 100%);
+      background: var(--tolex);
       color: #e5e7eb;
       padding: max(4px, env(safe-area-inset-top)) max(8px, env(safe-area-inset-right)) max(4px, env(safe-area-inset-bottom)) max(8px, env(safe-area-inset-left));
     }
@@ -120,9 +121,6 @@
         padding: 6px 8px !important;
         gap: 4px !important;
       }
-      .steel-brand-row {
-        display: none !important;
-      }
       .floor-deck {
         padding: 4px 8px !important;
       }
@@ -142,15 +140,6 @@
       .vol-treadle {
         height: 14px !important;
       }
-      .grip-btn {
-        padding: 4px 8px !important;
-        font-size: 11px !important;
-      }
-      .palm-damp-circle {
-        width: 48px !important;
-        height: 48px !important;
-        margin-right: 48px !important;
-      }
     }
 
     .font-mono-tech {
@@ -163,33 +152,48 @@
 
     /* Vintage Amp Silverface / Blackface Panel */
     .amp-panel {
-      background: linear-gradient(180deg, #1f2228 0%, #14161a 55%, #0e1013 100%);
-      border: 1px solid rgba(255, 255, 255, 0.12);
-      box-shadow:
-        inset 0 1px 0 rgba(255, 255, 255, 0.14),
-        inset 0 -2px 8px rgba(0, 0, 0, 0.7),
-        0 14px 32px rgba(0, 0, 0, 0.65);
+      background: var(--tolex);
+      border: 1px solid #605746;
+      box-shadow: inset 0 1px #ffffff35, inset 0 -2px 6px #000, 0 3px 6px #000c;
     }
 
     .silverface-strip {
-      background: linear-gradient(180deg, #d8dee6 0%, #b4becb 48%, #9aa5b4 52%, #c7cfd9 100%);
-      color: #111827;
-      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.8), 0 2px 6px rgba(0,0,0,0.5);
+      background: var(--brushing), linear-gradient(105deg, #c3ae89, #eee3cb 23%, #bdae95 54%, #e7ddc5 79%, #bda987);
+      color: #261e18;
+      box-shadow: inset 0 1px #fff9, inset 0 -1px #523d26, 0 2px 3px #0008;
     }
-
-    /* Glowing Fender-style Jewel Pilot Light */
+    .silverface-strip .font-vintage {
+      color: #211913;
+      text-shadow: 0 1px #fff9;
+    }
+    .silverface-strip button:where(.demo-btn, #toggleHelpBtn, #fullscreenBtn) {
+      background: linear-gradient(#373735, #171816);
+      color: #fff4de;
+      border-color: #504638;
+      box-shadow: inset 0 1px #fff3, 0 1px 0 #000, 0 2px 1px #fff7;
+      text-shadow: 0 1px 1px #000;
+    }
+    .silverface-strip .demo-btn span { color: #f8c579; }
+    .silverface-strip .demo-btn.bg-amber-600,
+    .silverface-strip button:where(.demo-btn, #toggleHelpBtn, #fullscreenBtn):hover {
+      background: linear-gradient(#965124, #662807);
+    }
+    #audioUnlockPill {
+      background: linear-gradient(#ac5221, #762d0e);
+      box-shadow: inset 0 1px #ffe8b380, 0 1px 2px #0009;
+    }
     .jewel-lamp {
       width: 16px;
       height: 16px;
-      border-radius: 9999px;
-      background: radial-gradient(circle at 35% 35%, #fef3c7 0%, #f59e0b 40%, #b45309 80%, #451a03 100%);
-      box-shadow: 0 0 12px rgba(245, 158, 11, 0.85), inset 0 1px 2px rgba(255, 255, 255, 0.7);
-      border: 2px solid #94a3b8;
-      transition: all 0.25s ease;
+      flex: none;
+      border: 2px solid transparent;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 30%, white, #ffba87 14%, #ff361e 40%, #8f0b00 80%) padding-box, var(--bezel) border-box;
+      box-shadow: 0 0 11px #ff452a, 0 1px 2px #000;
     }
     .jewel-lamp.standby {
-      background: radial-gradient(circle at 35% 35%, #78350f 0%, #451a03 70%, #1c0a00 100%);
-      box-shadow: none;
+      background: radial-gradient(circle at 35% 30%, #ffc7ae, #a12113 18%, #440300 75%) padding-box, var(--bezel) border-box;
+      box-shadow: 0 1px 2px #000;
     }
 
     /* Vintage Rotary Knob */
@@ -206,94 +210,164 @@
       position: relative;
       width: 34px;
       height: 34px;
-      border-radius: 9999px;
-      background: radial-gradient(circle at 30% 25%, #3f444e 0%, #1d2026 55%, #0c0d10 100%);
-      border: 2px solid #525965;
-      box-shadow:
-        0 3px 8px rgba(0, 0, 0, 0.75),
-        inset 0 1px 2px rgba(255, 255, 255, 0.25);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      transition: border-color 0.15s ease;
+      display: grid;
+      place-items: center;
+      border-radius: 50%;
+      background:
+        repeating-conic-gradient(#0007 0deg 4deg, transparent 5deg 10deg),
+        var(--bezel);
+      box-shadow: inset 0 0 0 1px #fff4, 0 2px 0 #080705, 0 3px 6px #000;
     }
-    .knob-wrap:hover .knob-body,
-    .knob-wrap.dragging .knob-body {
-      border-color: #f59e0b;
+    /* Fixed calibration scale around the rotating cap. */
+    .knob-body::before {
+      content: '';
+      position: absolute;
+      inset: -4px;
+      border-radius: 50%;
+      background: repeating-conic-gradient(from -135deg, #e9d6ad 0deg 2deg, transparent 2deg 22.5deg);
+      clip-path: polygon(0 0,100% 0,100% 100%,50% 50%,0 100%);
+      mask-image: radial-gradient(closest-side, transparent 84%, black 85%);
     }
-
     .knob-cap {
-      width: 22px;
-      height: 22px;
-      border-radius: 9999px;
-      background: conic-gradient(from 0deg, #d1d5db, #9ca3af, #f3f4f6, #6b7280, #d1d5db);
-      box-shadow: inset 0 1px 2px rgba(255, 255, 255, 0.7), 0 1px 3px rgba(0, 0, 0, 0.6);
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: radial-gradient(circle, #35342f, #1c1c1b 61%, #090806 64%, #726d62 70%);
+      box-shadow: 0 0 0 1px #151413, 0 0 0 2px #e7decc;
       position: relative;
     }
-
     .knob-indicator {
       position: absolute;
-      top: 2px;
+      top: -1px;
       left: 50%;
       width: 2.5px;
-      height: 9px;
+      height: 46%;
       margin-left: -1.25px;
-      background: #111827;
+      background: #ffce7a;
+      box-shadow: 0 0 3px #ff9c30aa;
       border-radius: 2px;
     }
+    .knob-wrap:hover .knob-cap, .knob-wrap.dragging .knob-cap {
+      box-shadow: 0 0 0 2px #ffd887, 0 0 9px #ffb12c;
+    }
+    @media (min-height: 541px) {
+      .amp-knobs .knob-wrap { gap: 5px; }
+    }
+    .knob-wrap .text-slate-300 { color: #e3dac6; }
+    .knob-wrap .knob-val { color: #ffca74; }
+    .amp-controls-row .amp-knobs { overflow: visible; }
+    .amp-controls-row .amp-knobs .knob-wrap { flex-shrink: 0; }
+    @media (min-width: 640px) and (max-width: 1050px) {
+      .amp-controls-row .amp-knobs { overflow-x: auto; }
+      .amp-knobs .knob-body::before { display: none; }
+    }
+    @media (max-width: 730px) {
+      .amp-knobs .knob-body::before { display: none; }
+      .amp-knobs .knob-wrap { gap: 2px; }
+      .amp-knobs .knob-wrap span { font-size: 8px; }
+      .amp-controls-row .amp-knobs { overflow-x: auto; }
+    }
 
-    /* Sho-Bud / Emmons Sunburst Walnut Body */
+    /* Lacquered maple cabinet with nickel binding. */
     .steel-body {
       position: relative;
       background:
-        repeating-linear-gradient(
-          92deg,
-          rgba(255, 190, 120, 0.03) 0px,
-          rgba(255, 190, 120, 0.03) 2px,
-          rgba(0, 0, 0, 0.08) 2px,
-          rgba(0, 0, 0, 0.08) 7px
-        ),
-        radial-gradient(ellipse at 50% 45%, #8a411a 0%, #5e270d 45%, #311206 82%, #180803 100%);
-      border: 3px solid #cbd5e1;
-      box-shadow:
-        inset 0 2px 16px rgba(255, 210, 160, 0.18),
-        inset 0 -8px 24px rgba(0, 0, 0, 0.8),
-        0 20px 50px rgba(0, 0, 0, 0.75);
+        linear-gradient(180deg, #fff7dc55, transparent 3%, transparent 80%, #0003 85%, transparent 95%, #260900aa) padding-box,
+        linear-gradient(90deg, #260400da, #58160055 12%, transparent 37%, #56120055 82%, #210300df) padding-box,
+        url("maple.webp") center bottom / 100% auto padding-box,
+        linear-gradient(#792b09, #571b04) padding-box, var(--nickel) border-box;
+      border: 3px solid transparent;
+      box-shadow: inset 0 0 0 1px #1b0c01, inset 0 0 0 2px #e8bd7380, inset 0 0 14px #150701, 0 3px 6px #000;
     }
-
-    /* Brushed Aluminum Neck & Hardware */
+    #neckAssembly {
+      border-color: #e6d7b2;
+      border-radius: 8px;
+      box-shadow: 0 1px 0 #030200, 0 3px 6px #140800cf, 0 0 0 2px #22160d, 0 0 0 3px #e1cd9d88;
+    }
     .brushed-aluminum {
-      background:
-        repeating-linear-gradient(
-          0deg,
-          rgba(255, 255, 255, 0.06) 0px,
-          rgba(255, 255, 255, 0.06) 1px,
-          rgba(0, 0, 0, 0.04) 1px,
-          rgba(0, 0, 0, 0.04) 3px
-        ),
-        linear-gradient(180deg, #e2e8f0 0%, #94a3b8 22%, #cbd5e1 52%, #64748b 85%, #94a3b8 100%);
-      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.75), 0 4px 12px rgba(0, 0, 0, 0.55);
+      background: var(--brushing), linear-gradient(100deg, #88867f, #f3f1e8 25%, #bbb9b0 63%, #eae7e0 87%, #81817c);
+      box-shadow: inset 0 1px #fffb, inset -2px 0 4px #0004;
     }
-
-    /* Fretboard surface (Classic dark ebony / black-and-white Sho-Bud deck) */
+    #stringLabelsCol {
+      position: absolute;
+      inset: 19px 4px 9px;
+      justify-content: space-between;
+      padding: 0;
+    }
+    #stringLabelsCol button {
+      height: 10px;
+    }
+    #stringLabelsCol button span:last-child {
+      box-shadow: inset 0 1px 2px #0003, 0 1px #fff9;
+    }
     .fretboard-surface {
-      background: linear-gradient(180deg, #16181c 0%, #0d0f12 50%, #171a20 100%);
-      border-top: 2px solid #cbd5e1;
-      border-bottom: 2px solid #cbd5e1;
-      box-shadow: inset 0 6px 14px rgba(0, 0, 0, 0.75), inset 0 -6px 14px rgba(0, 0, 0, 0.75);
+      background:
+        linear-gradient(111deg, transparent 12%, #bfc8ac0b 26%, transparent 39%, #f2e8d704 75%, transparent 92%),
+        repeating-linear-gradient(0deg, #0002 0 1px, transparent 1px 3px),
+        linear-gradient(#131811, #111815 14%, #08100f 62%, #151915 100%);
+      border-block: 2px solid #bfb18e;
+      box-shadow: inset 0 0 16px #000e;
     }
-
-    /* Pearloid Fret Markers */
+    #fretsLayer {
+      background: linear-gradient(#090a09eb 0 21px, #cfaf6f99 21px 22px, transparent 22px);
+    }
     .pearl-marker {
-      background: radial-gradient(circle at 35% 35%, #ffffff 0%, #e2e8f0 45%, #cbd5e1 80%, #94a3b8 100%);
-      box-shadow: 0 0 6px rgba(255, 255, 255, 0.35), inset 0 1px 1px #ffffff;
+      width: clamp(10px, 2.7vw, 42px);
+      height: min(16%, 56px);
+      background: var(--pearl);
+      clip-path: polygon(50% 0, 62% 32%, 100% 50%, 62% 68%, 50% 100%, 38% 68%, 0 50%, 38% 32%);
     }
-
-    /* Chrome Pickup Housing */
+    .pearl-marker::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: conic-gradient(#0001 0 25%, #fff6 25% 50%, #392f4b30 50% 75%, #fff4 75%);
+    }
+    .fret-label {
+      background: #0b0f0d;
+      padding-inline: 2px;
+      top: 1px;
+    }
+    @media (max-width: 520px) {
+      .fret-label { padding-inline: 0; }
+      .fret-label span { font-size: 8px; }
+      #pluckZone .pickup-label { font-size: 8px; }
+    }
+    .pearl-marker::after {
+      content: '';
+      position: absolute;
+      inset: 32% 36%;
+      background: #15211e;
+      clip-path: polygon(50% 0,100% 50%,50% 100%,0 50%);
+    }
+    #pluckZone {
+      background: linear-gradient(90deg, #080908, #2c2d29 15%, #101010 41%, #1f1f1e 80%, #0c0c0b);
+      border-color: #c2ac7f;
+    }
+    #pluckZone .brushed-aluminum { border-color: #302514; }
+    #pluckZone .pickup-label {
+      right: 50%;
+      transform: translateX(50%);
+      white-space: nowrap;
+      color: #ffdc9b;
+      top: 3px;
+      background: #11110fee;
+    }
+    /* Align the outer poles with the first and last string at every height. */
     .chrome-pickup {
-      background: linear-gradient(180deg, #f8fafc 0%, #cbd5e1 18%, #64748b 50%, #e2e8f0 82%, #475569 100%);
-      border: 1px solid #f1f5f9;
-      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.7), inset 0 1px 2px rgba(255, 255, 255, 0.9);
+      position: absolute;
+      top: 14px;
+      bottom: 4px;
+      background:
+        linear-gradient(90deg,#151514,#383937 8%,#141515 18%,#0d0e0e 80%,#393a38 94%,#141515) padding-box,
+        linear-gradient(115deg, #464946, #fffdf0 18%, #696963 36%, #c9c8bd 54%, #fffbef 68%, #616462 91%, #d7d4c9) border-box;
+      border: 5px solid transparent;
+      box-shadow: inset 0 1px 2px #000, 0 0 0 1px #000, 0 2px 8px 3px #000a;
+    }
+    .chrome-pickup > div {
+      background: var(--bezel);
+      border: 1px solid #d6d3cc;
+      box-shadow: 0 0 0 2px #020202, 0 1px 3px 2px #5557;
     }
 
     /* Gleaming Chrome Tone Bar */
@@ -304,17 +378,7 @@
       width: 30px;
       transform: translateX(-50%);
       border-radius: 15px;
-      background: linear-gradient(
-        90deg,
-        #475569 0%,
-        #cbd5e1 16%,
-        #ffffff 32%,
-        #f8fafc 44%,
-        #94a3b8 62%,
-        #334155 82%,
-        #94a3b8 94%,
-        #1e293b 100%
-      );
+      background: linear-gradient(90deg, #181817, #efeee6 9%, #858582 16%, #fffdf7 31%, #cac8bc 48%, #767a7c 62%, #262828 68%, #484d50 83%, #eeede8 94%, #4a4a47);
       box-shadow:
         6px 0 16px rgba(0, 0, 0, 0.75),
         -3px 0 8px rgba(0, 0, 0, 0.45),
@@ -346,49 +410,68 @@
       pointer-events: none;
     }
 
-    /* Floor Pedal Styling */
+    /* Machined tread plates and dark enamel knee levers. */
+    .floor-pedal, .knee-lever {
+      border: 2px solid transparent;
+      cursor: pointer;
+      box-shadow: 0 2px 0 #040404, 0 3px 5px #000a, inset 0 1px #fff6, inset 0 -2px 3px #0005;
+      transition: transform 80ms ease, box-shadow 80ms ease;
+      text-shadow: 0 1px #0006;
+    }
     .floor-pedal {
       background:
-        repeating-linear-gradient(
-          0deg,
-          rgba(255, 255, 255, 0.14) 0px,
-          rgba(255, 255, 255, 0.14) 3px,
-          rgba(0, 0, 0, 0.25) 3px,
-          rgba(0, 0, 0, 0.25) 6px
-        ),
-        linear-gradient(180deg, #94a3b8 0%, #64748b 40%, #475569 100%);
-      border: 2px solid #cbd5e1;
-      box-shadow:
-        0 4px 0 #1e293b,
-        0 6px 12px rgba(0, 0, 0, 0.6),
-        inset 0 1px 2px rgba(255, 255, 255, 0.65);
-      transition: transform 0.08s ease, box-shadow 0.08s ease, border-color 0.1s ease;
-      cursor: pointer;
-      touch-action: none;
+        var(--brushing) padding-box,
+        linear-gradient(#eee9d9, #c4bfb3 56%, #aaa79f 95%) padding-box,
+        var(--nickel) border-box;
+      text-shadow: 0 1px #fff9;
     }
-    .floor-pedal.active {
-      transform: translateY(3px);
-      border-color: #f59e0b;
-      box-shadow:
-        0 1px 0 #1e293b,
-        0 3px 10px rgba(245, 158, 11, 0.4),
-        inset 0 2px 8px rgba(245, 158, 11, 0.35);
+    .floor-pedal .pedal-letter {
+      color: #201f1c;
+      filter: none;
     }
-
-    /* Knee Lever Styling */
+    .floor-pedal .truncate, .knee-lever .truncate {
+      background: #0001;
+      box-shadow: inset 0 1px 1px #0004, 0 1px #fff5;
+    }
     .knee-lever {
-      background: linear-gradient(135deg, #334155 0%, #1e293b 60%, #0f172a 100%);
-      border: 2px solid #64748b;
-      box-shadow: 0 5px 12px rgba(0, 0, 0, 0.6), inset 0 1px 1px rgba(255, 255, 255, 0.2);
-      transition: all 0.1s ease;
-      cursor: pointer;
-      touch-action: none;
+      background:
+        linear-gradient(#454641, #282a28 58%, #1d1d1c) padding-box,
+        var(--nickel) border-box;
     }
-    .knee-lever.active {
-      border-color: #38bdf8;
-      background: linear-gradient(135deg, #0c4a6e 0%, #082f49 100%);
-      box-shadow: 0 0 16px rgba(56, 189, 248, 0.4), inset 0 1px 4px rgba(56, 189, 248, 0.4);
-      transform: scale(0.96);
+    .knee-lever .truncate {
+      color: #dad6c9;
+      box-shadow: inset 0 1px 2px #0008, 0 1px #fff2;
+    }
+    .pedal-led, .lever-led {
+      outline: 1px solid #726c61;
+      outline-offset: 1px;
+    }
+    .floor-pedal.active, .knee-lever.active {
+      transform: translateY(2px);
+      border-color: var(--light);
+      box-shadow: inset 0 2px 6px #0009, 0 0 8px var(--light);
+    }
+    @media (max-width: 600px) {
+      .floor-deck > div { gap: 4px; }
+      .floor-deck .floor-pedal, .floor-deck .knee-lever {
+        padding-inline: 0 !important;
+        flex-direction: column;
+        gap: 2px;
+      }
+      .floor-deck .knee-lever .lever-title { font-size: 9px !important; }
+      #latchModeBtn { padding-inline: 2px; font-size: 8px; }
+      .floor-deck .vol-pedal-track { width: 28px; }
+    }
+    .floor-pedal.active { --light: #ffb536; }
+    .knee-lever.active { --light: #5ecffa; }
+    #latchModeBtn {
+      border-color: #857d6f;
+      background: linear-gradient(#34332e, #161512);
+      box-shadow: inset 0 1px #fff3, 0 2px #060604;
+    }
+    @media (max-width: 860px) {
+      .floor-pedal .truncate, .knee-lever .truncate { display: none; }
+      .floor-deck .floor-pedal, .floor-deck .knee-lever { justify-content: space-evenly; }
     }
 
     /* Volume Treadle Pedal */
@@ -416,29 +499,111 @@
 
     /* Vintage LED Readout */
     .led-display {
-      background: #0a0c0e;
-      border: 1px solid #334155;
-      box-shadow: inset 0 2px 10px rgba(0, 0, 0, 0.9);
-      text-shadow: 0 0 10px rgba(245, 158, 11, 0.55);
+      background:
+        linear-gradient(108deg, #e4d7bc0e, transparent 30%, #e4d7bc08 65%, transparent 65%),
+        repeating-linear-gradient(#0002 0 1px, transparent 1px 3px),
+        #0d100d;
+      border: 1px solid #695e4a;
+      box-shadow: inset 0 3px 6px #000, 0 1px #ffffff2b, 0 0 0 2px #141310;
+    }
+    #chordReadout {
+      text-shadow: 0 0 8px #ffa01e91;
+      color: #ffcf70;
+    }
+    #barFretReadout { color: #abe3db; }
+    #vibratoBtn.border-sky-400 {
+      border-color: #80b5ac;
+      color: #b8eee4;
+      background: #1b3833;
     }
 
-    /* Grip Buttons */
+    .amp-knobs {
+      width: min(100%, 380px);
+      flex: 1 1 220px;
+      max-width: 380px;
+    }
+
+    .grip-controls {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: clamp(4px, 1vw, 10px);
+      width: clamp(248px, 34vw, 475px);
+      flex-shrink: 0;
+      margin-inline-start: auto;
+    }
+
+    @media (max-width: 639px) {
+      .grip-controls {
+        width: min(100%, 350px);
+      }
+    }
+
+    @media (min-width: 640px) and (max-width: 950px) {
+      .amp-controls-row .led-display {
+        width: 180px;
+        min-width: 180px !important;
+        gap: 4px;
+      }
+      .amp-knobs {
+        gap: 3px;
+      }
+    }
+
+    @media (orientation: landscape) and (max-height: 410px) {
+      #rigWrapper {
+        gap: 3px;
+      }
+      .silverface-strip {
+        row-gap: 2px;
+      }
+      .amp-controls-row {
+        padding-block: 2px !important;
+      }
+      .amp-controls-row .led-display {
+        padding: 2px 6px !important;
+      }
+      .amp-controls-row .knob-body {
+        width: 26px !important;
+        height: 26px !important;
+      }
+      .amp-controls-row .knob-cap {
+        width: 18px !important;
+        height: 18px !important;
+      }
+      .steel-body {
+        padding-block: 2px !important;
+        gap: 2px !important;
+      }
+    }
+
     .grip-btn {
-      background: linear-gradient(180deg, #272b33 0%, #17191f 100%);
-      border: 1px solid #3f4552;
-      box-shadow: 0 3px 0 #090a0d, 0 5px 10px rgba(0, 0, 0, 0.45);
-      transition: all 0.08s ease;
+      min-height: 44px;
+      padding: 2px;
+      border-radius: 9999px;
+      line-height: 1.05;
+      cursor: pointer;
+      color: #322717;
+      text-shadow: 0 1px #fffa;
+      background:
+        linear-gradient(177deg, #fff9e8 6%, #f4e8cf 52%, #e0cbab) padding-box,
+        var(--bezel) border-box;
+      border: 2px solid transparent;
+      box-shadow: 0 0 0 2px #090807, 0 3px 0 #776853, 0 5px 6px #000c, inset 0 1px 2px #fff, inset 0 -2px 3px #60340040;
+      transition: transform 80ms ease, box-shadow 80ms ease;
     }
-    .grip-btn:hover {
-      border-color: #f59e0b;
-      color: #fde68a;
+    .grip-btn span { color: #65441e; }
+    @media (min-width: 960px) {
+      .grip-controls .grip-btn { font-size: 13px; }
     }
-    .grip-btn:active,
-    .grip-btn.flash {
+    .grip-btn[data-grip="strum"] {
+      background: linear-gradient(#ffdfa0, #e6ae59) padding-box, var(--bezel) border-box;
+    }
+    .grip-btn:hover { border-color: #ffcb6d; }
+    .grip-btn:active, .grip-btn.flash {
       transform: translateY(2px);
-      box-shadow: 0 1px 0 #090a0d, 0 0 12px rgba(245, 158, 11, 0.4);
-      border-color: #f59e0b;
-      background: linear-gradient(180deg, #451a03 0%, #271104 100%);
+      box-shadow: inset 0 2px 4px #69270085, 0 0 9px #ffb639;
+      background: linear-gradient(#f4af45, #ffdf9c);
+      border-color: #ffe0a2;
     }
 
     /* Tone Bar Vertical Volume Indicator */
@@ -457,43 +622,99 @@
       transition: opacity 0.12s ease;
     }
 
-    /* Large Circular Palm Damp Button */
+    /* Place the center one quarter of the viewport from the right edge. */
+    .palm-damp-row {
+      position: relative;
+      --palm-size: clamp(58px, 6vw, 66px);
+    }
+    @media (max-height: 540px) {
+      .palm-damp-row {
+        --palm-size: 48px;
+      }
+    }
+    @media (orientation: landscape) and (max-height: 410px) {
+      .palm-damp-row {
+        --palm-size: 44px;
+      }
+    }
     .palm-damp-circle {
+      position: relative;
+      inset-inline-start: calc(50% + 25vw - var(--palm-size) / 2);
+      width: var(--palm-size);
+      height: var(--palm-size);
       background:
-        radial-gradient(circle at 35% 30%, #4c1d24 0%, #2a1015 55%, #16090c 100%);
-      border: 3px solid #f43f5e;
-      box-shadow:
-        0 6px 0 #1f0a0e,
-        0 10px 22px rgba(0, 0, 0, 0.7),
-        inset 0 2px 6px rgba(254, 205, 211, 0.22),
-        0 0 14px rgba(244, 63, 94, 0.22);
-      transition: transform 0.08s ease, box-shadow 0.08s ease, border-color 0.08s ease, background 0.08s ease;
+        radial-gradient(ellipse at 45% 12%, #ffffff35, transparent 40%),
+        linear-gradient(#a02d21, #741712 60%, #420604) padding-box,
+        var(--bezel) border-box;
+      border: 4px solid transparent;
+      text-shadow: 0 1px 2px #240000;
+      box-shadow: inset 0 0 0 1px #400, inset 0 2px 2px #ffa095, inset 0 -3px 5px #230000, 0 2px 0 #201300, 0 4px 6px #000b;
+      transition: transform 80ms ease, box-shadow 80ms ease;
       cursor: pointer;
     }
-    .palm-damp-circle:hover {
-      border-color: #fb7185;
-      box-shadow:
-        0 6px 0 #1f0a0e,
-        0 10px 22px rgba(0, 0, 0, 0.7),
-        inset 0 2px 6px rgba(254, 205, 211, 0.3),
-        0 0 20px rgba(244, 63, 94, 0.38);
+    .palm-damp-circle span { color: #fff2d4; }
+    @media (max-height: 410px) {
+      #muteBtn span { font-size: 9px; }
+      #muteBtn .font-mono-tech { font-size: 6px; }
     }
-    .palm-damp-circle:active,
-    .palm-damp-circle.flash {
-      transform: translateY(4px) scale(0.95);
-      border-color: #fda4af;
-      background: radial-gradient(circle at 50% 50%, #9f1239 0%, #4c0519 75%, #2a0610 100%);
-      box-shadow:
-        0 2px 0 #1f0a0e,
-        0 0 26px rgba(244, 63, 94, 0.7),
-        inset 0 2px 10px rgba(255, 228, 230, 0.4);
+    .palm-damp-circle:hover { filter: brightness(1.2); }
+    .palm-damp-circle:active, .palm-damp-circle.flash {
+      transform: translateY(2px);
+      box-shadow: inset 0 4px 8px #400, 0 0 12px #ff4433;
+      filter: brightness(1.45);
+    }
+
+    /* Pearl signature and twin pinstripes, behind the thumb control. */
+    .cabinet-inlay {
+      pointer-events: none;
+      position: absolute;
+      inset: 0 1%;
+      display: flex;
+      align-items: center;
+      gap: 1.2%;
+      filter: drop-shadow(0 2px 1px #200900);
+    }
+    .cabinet-inlay::before, .cabinet-inlay::after {
+      content: '';
+      height: 5px;
+      border-block: 1px solid #ffde9dbd;
+      flex: 1;
+      mask-image: linear-gradient(90deg, transparent, black 7%, black 93%, transparent);
+    }
+    .cabinet-inlay::before { flex: 0.22; }
+    .steel-body::after {
+      content: '';
+      position: absolute;
+      pointer-events: none;
+      inset: auto 4px 3px;
+      height: 3px;
+      border-block: 1px solid #2d1e10;
+      background: var(--pearl);
+      background-size: 38px 100%;
+      opacity: 0.82;
+    }
+    @media (max-height: 540px) {
+      .steel-body::after { display: none; }
+    }
+    .cabinet-inlay span {
+      font: clamp(21px, min(3.5vw, 6dvh), 44px)/1.3 Yellowtail, 'Playfair Display', serif;
+      padding-inline: 0.12em;
+      background: var(--pearl);
+      background-clip: text;
+      color: transparent;
+    }
+    .cabinet-inlay i {
+      width: clamp(11px, 1.7vw, 25px);
+      height: clamp(15px, 3vw, 32px);
+      background: var(--pearl);
+      clip-path: polygon(50% 0, 63% 38%, 100% 50%, 63% 62%, 50% 100%, 37% 62%, 0 50%, 37% 38%);
     }
 
     /* Vintage Tone Preset Selector */
     .preset-select {
-      background-color: #0f172a;
-      color: #fbbf24;
-      border: 1px solid #334155;
+      background-color: #1d1c19;
+      color: #ffcf80;
+      border: 1px solid #6a5944;
       border-radius: 6px;
       padding: 2px 22px 2px 8px;
       font-family: 'JetBrains Mono', monospace;
@@ -572,8 +793,8 @@
               <option value="spacesteel">Ambient Space Steel</option>
             </select>
           </label>
-          <button id="audioUnlockPill" class="px-2 py-0.5 rounded-full bg-amber-600 text-white font-mono-tech text-[10px] uppercase tracking-wider shadow animate-pulse">
-            🔊 Tap to Enable Audio
+          <button id="audioUnlockPill" class="px-2 py-0.5 rounded-full bg-amber-600 text-white font-mono-tech text-[10px] uppercase tracking-wider shadow">
+            Tap to Enable Audio
           </button>
         </div>
 
@@ -614,9 +835,9 @@
       </div>
 
       <!-- Amp Knobs + Live Chord Readout (Compact Single-Row Layout) -->
-      <div class="amp-controls-row px-2.5 sm:px-3.5 py-1 flex flex-wrap md:flex-nowrap items-center justify-between gap-2 sm:gap-3">
+      <div class="amp-controls-row px-2.5 sm:px-3.5 py-1 flex flex-wrap sm:flex-nowrap items-center gap-2 sm:gap-3">
         <!-- Live Chord & Bar Position LED Readout -->
-        <div class="led-display rounded-lg px-2.5 py-1 flex items-center gap-2.5 min-w-[200px] flex-1 md:flex-none md:w-[250px] lg:w-[290px]">
+        <div class="led-display rounded-lg px-2.5 py-1 flex items-center gap-2.5 min-w-[200px] flex-1 sm:flex-none sm:w-[250px] max-sm:max-w-[290px]">
           <div class="flex-1 min-w-0">
             <div class="text-[8px] uppercase tracking-widest text-slate-400 font-mono-tech flex items-center justify-between leading-none">
               <span>Chord</span>
@@ -639,8 +860,8 @@
           </div>
         </div>
 
-        <!-- Rotary Amp Knobs (Evenly distributed across available width) -->
-        <div class="flex items-center justify-around md:justify-between gap-2 sm:gap-3 flex-1 min-w-0 overflow-x-auto px-1">
+        <!-- Rotary Amp Knobs -->
+        <div class="amp-knobs flex items-center justify-between gap-2 min-w-0 overflow-x-auto px-1">
           <div class="knob-wrap" data-param="ampVolume" data-min="0" data-max="1" data-value="0.80" data-default="0.80">
             <div class="knob-body"><div class="knob-cap"><div class="knob-indicator"></div></div></div>
             <div class="flex items-center gap-1 leading-none">
@@ -689,6 +910,28 @@
             </div>
           </div>
         </div>
+        <div class="grip-controls" role="group" aria-label="Nashville grips">
+          <button type="button" data-grip="high" class="grip-btn flex flex-col items-center justify-center gap-0.5 text-xs font-semibold" title="High grip · Strings 3–4–5 (Q)" aria-keyshortcuts="Q">
+            High
+            <span class="font-mono-tech text-[9px] text-amber-400" aria-hidden="true">Q</span>
+          </button>
+          <button type="button" data-grip="mid" class="grip-btn flex flex-col items-center justify-center gap-0.5 text-xs font-semibold" title="Mid grip · Strings 4–5–6 (W)" aria-keyshortcuts="W">
+            Mid
+            <span class="font-mono-tech text-[9px] text-amber-400" aria-hidden="true">W</span>
+          </button>
+          <button type="button" data-grip="warm" class="grip-btn flex flex-col items-center justify-center gap-0.5 text-xs font-semibold" title="Warm grip · Strings 5–6–8 (E)" aria-keyshortcuts="E">
+            Warm
+            <span class="font-mono-tech text-[9px] text-amber-400" aria-hidden="true">E</span>
+          </button>
+          <button type="button" data-grip="low" class="grip-btn flex flex-col items-center justify-center gap-0.5 text-xs font-semibold" title="Low grip · Strings 8–9–10 (R)" aria-keyshortcuts="R">
+            Low
+            <span class="font-mono-tech text-[9px] text-amber-400" aria-hidden="true">R</span>
+          </button>
+          <button type="button" data-grip="strum" class="grip-btn flex flex-col items-center justify-center gap-0.5 text-xs font-semibold" title="Strum all six grip strings">
+            Strum
+            <span class="text-[9px] text-amber-400" aria-hidden="true">↘</span>
+          </button>
+        </div>
       </div>
 
       <!-- Collapsible Keyboard Legend -->
@@ -723,22 +966,11 @@
 
     <!-- ==================== 2. PEDAL STEEL INSTRUMENT DECK ==================== -->
     <main class="steel-body rounded-xl px-2.5 py-1.5 sm:px-3 sm:py-2 flex-1 min-h-0 flex flex-col gap-1.5">
-      <!-- Top Brand Inlay & Quick Tip -->
-      <div class="steel-brand-row flex flex-wrap items-center justify-between gap-2 px-1 shrink-0">
-        <div class="flex items-center gap-2">
-          <span class="font-vintage italic text-amber-200/90 text-xs sm:text-sm tracking-wide drop-shadow">Sho-Master Pro E9</span>
-          <span class="text-[10px] text-amber-100/60 hidden md:inline">• Slide bar L/R for pitch, Up/Down for volume • Hold pedals &amp; strum pickup simultaneously</span>
-        </div>
-        <div id="statusBadge" class="text-[10px] font-mono-tech px-2 py-0.5 rounded-full bg-black/45 border border-amber-400/30 text-amber-200 leading-none">
-          Tap anywhere to ignite tubes
-        </div>
-      </div>
-
       <!-- Main Neck + Fretboard + Pickup Assembly -->
       <div id="neckAssembly" class="relative w-full flex-1 min-h-[160px] rounded-xl overflow-hidden flex items-stretch shadow-2xl border border-slate-400/60 bg-slate-950">
 
         <!-- Left Keyhead / String Tuning Labels -->
-        <div class="brushed-aluminum w-[54px] sm:w-[74px] shrink-0 flex flex-col justify-between py-1 px-1 border-r-2 border-slate-700 z-20">
+        <div class="brushed-aluminum relative w-[54px] sm:w-[74px] shrink-0 flex flex-col justify-between py-1 px-1 border-r-2 border-slate-700 z-20">
           <div class="text-[8px] font-bold uppercase tracking-wider text-slate-800 text-center border-b border-slate-500/50 pb-0.5">
             STR/NOTE
           </div>
@@ -761,7 +993,7 @@
         <!-- Right Chrome Pickup & Pluck/Strum Zone -->
         <div id="pluckZone" class="relative w-[96px] sm:w-[132px] md:w-[148px] lg:w-[176px] shrink-0 bg-gradient-to-r from-slate-900 via-slate-800 to-slate-950 border-l-2 border-slate-500 flex items-center justify-center cursor-pointer select-none z-20">
           <!-- Realistic Chrome Single-Coil Pickup Housing -->
-          <div class="chrome-pickup w-11 sm:w-14 h-[92%] rounded-lg flex flex-col items-center justify-around py-1.5 pointer-events-none opacity-90">
+          <div class="chrome-pickup w-11 sm:w-14 rounded-lg flex flex-col items-center justify-between pointer-events-none">
             <!-- 10 Pole Pieces -->
             <div class="w-2.5 h-2.5 rounded-full bg-slate-800 border border-slate-400 shadow-inner"></div>
             <div class="w-2.5 h-2.5 rounded-full bg-slate-800 border border-slate-400 shadow-inner"></div>
@@ -776,7 +1008,7 @@
           </div>
 
           <!-- Pluck/Strum Helper Label -->
-          <div class="absolute right-1.5 top-1.5 text-[9px] font-mono-tech uppercase tracking-wider text-amber-300/80 bg-black/60 px-1.5 py-0.5 rounded pointer-events-none">
+          <div class="pickup-label absolute text-[9px] font-mono-tech uppercase tracking-wider text-amber-300/80 bg-black/60 px-1.5 py-0.5 rounded pointer-events-none">
             Pluck / Strum
           </div>
 
@@ -788,36 +1020,9 @@
         <canvas id="stringsCanvas" class="absolute inset-0 w-full h-full pointer-events-none" style="z-index: 24;"></canvas>
       </div>
 
-      <!-- Quick Nashville Grips & Circular Palm Damp (inside wood-grain deck, right below pickup) -->
-      <div class="flex items-center justify-between gap-2 shrink-0">
-        <div class="flex flex-wrap items-center gap-1 sm:gap-2 min-w-0">
-          <span class="text-[10px] uppercase tracking-widest text-amber-200/80 font-bold mr-1 hidden sm:inline">Grips:</span>
-          <button data-grip="high" class="grip-btn px-2.5 py-1 sm:px-3 sm:py-1 rounded-lg text-xs font-semibold text-slate-100 flex items-center gap-1.5">
-            <span class="font-mono-tech text-[10px] text-amber-400 bg-black/50 px-1 rounded">Q</span>
-            High <span class="text-slate-400 text-[10px] hidden md:inline">(3-4-5)</span>
-          </button>
-          <button data-grip="mid" class="grip-btn px-2.5 py-1 sm:px-3 sm:py-1 rounded-lg text-xs font-semibold text-slate-100 flex items-center gap-1.5">
-            <span class="font-mono-tech text-[10px] text-amber-400 bg-black/50 px-1 rounded">W</span>
-            Mid <span class="text-slate-400 text-[10px] hidden md:inline">(4-5-6)</span>
-          </button>
-          <button data-grip="warm" class="grip-btn px-2.5 py-1 sm:px-3 sm:py-1 rounded-lg text-xs font-semibold text-slate-100 flex items-center gap-1.5">
-            <span class="font-mono-tech text-[10px] text-amber-400 bg-black/50 px-1 rounded">E</span>
-            Warm <span class="text-slate-400 text-[10px] hidden md:inline">(5-6-8)</span>
-          </button>
-          <button data-grip="low" class="grip-btn px-2.5 py-1 sm:px-3 sm:py-1 rounded-lg text-xs font-semibold text-slate-100 flex items-center gap-1.5">
-            <span class="font-mono-tech text-[10px] text-amber-400 bg-black/50 px-1 rounded">R</span>
-            Low <span class="text-slate-400 text-[10px] hidden md:inline">(8-9-10)</span>
-          </button>
-          <button data-grip="strum" class="grip-btn px-2.5 py-1 sm:px-3 sm:py-1 rounded-lg text-xs font-semibold text-amber-200 flex items-center gap-1">
-            ✨ Strum
-          </button>
-          <span class="hidden lg:inline text-[10px] font-mono-tech text-amber-200/65 px-2 py-0.5 rounded bg-black/30 border border-amber-500/20 ml-1">
-            Bar ↑ Full Vol · ↓ Silent
-          </span>
-        </div>
-
-        <!-- Large Circular Palm Damp Button (Inside wood-grain deck, offset one diameter from right edge) -->
-        <button id="muteBtn" class="palm-damp-circle w-[58px] h-[58px] sm:w-[66px] sm:h-[66px] rounded-full shrink-0 mr-[58px] sm:mr-[66px] flex flex-col items-center justify-center text-center leading-tight select-none" title="Palm Damp / Mute all ringing strings (Spacebar)">
+      <div class="palm-damp-row shrink-0">
+        <div class="cabinet-inlay" aria-hidden="true"><i></i><span>Nashville E9</span><i></i></div>
+        <button id="muteBtn" class="palm-damp-circle rounded-full flex flex-col items-center justify-center text-center leading-tight select-none" title="Palm Damp / Mute all ringing strings (Spacebar)">
           <span class="text-[9px] sm:text-[11px] font-black uppercase tracking-wider text-rose-100 drop-shadow">Palm</span>
           <span class="text-[9px] sm:text-[11px] font-black uppercase tracking-wider text-rose-300 drop-shadow">Damp</span>
           <span class="font-mono-tech text-[7px] text-rose-200/70 hidden sm:inline">SPACE</span>
@@ -1258,11 +1463,6 @@
           if (lamp) lamp.classList.toggle('standby', !isRunning);
           const pill = document.getElementById('audioUnlockPill');
           if (pill) pill.classList.toggle('hidden', !!isRunning);
-          const badge = document.getElementById('statusBadge');
-          if (badge) {
-            const preset = TONE_PRESETS[state.preset];
-            badge.textContent = isRunning ? preset.subtitle : 'Tap anywhere to ignite tubes';
-          }
         }
 
         _createNoiseBuffer() {
@@ -1873,25 +2073,25 @@
           const line = document.createElement('div');
           line.className = 'absolute top-0 bottom-0';
           line.style.left = `${pct}%`;
-          line.style.width = f === 0 ? '3px' : '1.5px';
+          line.style.width = f === 0 ? '3px' : '1px';
           line.style.background = f === 0
             ? 'linear-gradient(180deg, #f8fafc, #94a3b8, #f8fafc)'
-            : 'linear-gradient(180deg, rgba(226,232,240,0.45), rgba(148,163,184,0.8), rgba(226,232,240,0.45))';
+            : 'linear-gradient(180deg, #ab9665, #776d56 20%, #918365 60%, #756c52)';
           fretsLayer.appendChild(line);
 
           // Top fret number & open chord label
           const label = document.createElement('div');
-          label.className = 'absolute top-0.5 flex flex-col items-center -translate-x-1/2';
+          label.className = 'fret-label absolute flex flex-col items-center -translate-x-1/2';
           label.style.left = `${pct}%`;
           if (f === 0) label.style.transform = 'translateX(4px)';
           if (f === MAX_FRET) label.style.transform = 'translateX(-115%)';
 
           const chordTag = document.createElement('span');
-          chordTag.className = 'font-mono-tech text-[9px] sm:text-[10px] font-bold text-amber-300/90 leading-none';
+          chordTag.className = 'font-mono-tech text-[9px] sm:text-[10px] font-bold text-amber-100 leading-none';
           chordTag.textContent = FRET_CHORD_LABELS[f] || '';
 
           const numTag = document.createElement('span');
-          numTag.className = 'font-mono-tech text-[8px] text-slate-400 leading-none mt-0.5';
+          numTag.className = 'font-mono-tech text-[9px] text-stone-300 leading-none';
           numTag.textContent = f;
 
           label.appendChild(chordTag);
@@ -1904,14 +2104,14 @@
             if (f === 12) {
               [34, 66].forEach(topPct => {
                 const dot = document.createElement('div');
-                dot.className = 'pearl-marker absolute w-2.5 h-2.5 sm:w-3 sm:h-3 rounded-full -translate-x-1/2 -translate-y-1/2 opacity-80';
+                dot.className = 'pearl-marker absolute -translate-x-1/2 -translate-y-1/2';
                 dot.style.left = `${centerPct}%`;
                 dot.style.top = `${topPct}%`;
                 fretsLayer.appendChild(dot);
               });
             } else {
               const dot = document.createElement('div');
-              dot.className = 'pearl-marker absolute w-2.5 h-2.5 sm:w-3 sm:h-3 rounded-full -translate-x-1/2 -translate-y-1/2 opacity-75';
+              dot.className = 'pearl-marker absolute -translate-x-1/2 -translate-y-1/2';
               dot.style.left = `${centerPct}%`;
               dot.style.top = '52%';
               fretsLayer.appendChild(dot);
@@ -2072,19 +2272,18 @@
           }
 
           // Metallic string gradient (wound strings slightly warmer bronze/nickel)
-          const grad = ctx2d.createLinearGradient(0, y - s.gauge, 0, y + s.gauge);
+          const grad = ctx2d.createLinearGradient(0, y - s.gauge / 2, 0, y + s.gauge / 2);
           if (isVibrating) {
             grad.addColorStop(0, '#fef3c7');
             grad.addColorStop(0.5, bend !== 0 ? '#7dd3fc' : '#fbbf24');
             grad.addColorStop(1, '#92400e');
-          } else if (s.wound) {
-            grad.addColorStop(0, '#e2e8f0');
-            grad.addColorStop(0.5, '#cbd5e1');
-            grad.addColorStop(1, '#64748b');
           } else {
-            grad.addColorStop(0, '#ffffff');
-            grad.addColorStop(0.5, '#cbd5e1');
-            grad.addColorStop(1, '#475569');
+            ctx2d.shadowColor = '#000';
+            ctx2d.shadowOffsetY = 2 * dpr;
+            grad.addColorStop(0, s.wound ? '#a6a29a' : '#b9babb');
+            grad.addColorStop(0.38, s.wound ? '#fffaeb' : '#ffffff');
+            grad.addColorStop(0.7, '#c2c1bb');
+            grad.addColorStop(1, '#626361');
           }
 
           ctx2d.lineWidth = s.gauge;
@@ -2514,6 +2713,7 @@
         const preset = TONE_PRESETS[presetKey];
         if (!preset) return;
         state.preset = presetKey;
+        presetSelect.title = preset.subtitle;
         audio.updateChangers();
         Object.assign(state.params, preset.params);
         state.vibratoLevel = preset.vibratoLevel;
